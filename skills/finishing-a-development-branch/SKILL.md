@@ -9,7 +9,7 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 Guide completion of development work by presenting clear options and handling chosen workflow.
 
-**Core principle:** Verify tests → Present options → Execute choice → Clean up.
+**Core principle:** Verify tests → External model review (when available) → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
@@ -37,7 +37,33 @@ Stop. Don't proceed to Step 2.
 
 **If tests pass:** Continue to Step 2.
 
-### Step 2: Determine Base Branch
+### Step 2: External Model Review（harness.py 自动化 review）
+
+在所有测试通过后、向人类汇报之前，必须执行外部模型 review。
+
+这一步的目的是用一个**不同于当前 Fixer 的模型**做独立 review，
+发现当前模型的盲区（参考 Claude Code 的多 subagent 并行 review 设计）。
+
+执行：
+
+```bash
+python3 ~/harness.py review --base main --test-cmd "<项目测试命令>" && python3 ~/harness.py notify
+```
+
+如果 `harness.py` 不存在或 `REVIEWER_API_KEY` 未设置，跳过此步骤并在最终报告中注明。
+
+review 完成后：
+
+- 如果 converged（exit code 0）：继续向人类汇报，附上 review 报告摘要
+- 如果未 converge（exit code 1）：仍然向人类汇报，但标注有未解决的 review 问题
+
+无论哪种情况，`harness.py notify` 会通过钉钉/Webhook 通知人类"开发完成，请回来检查"。
+
+**不要自动 commit 或 push。** 让人类决定。
+
+然后继续 Step 3。
+
+### Step 3: Determine Base Branch
 
 ```bash
 # Try common base branches
@@ -46,7 +72,7 @@ git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null
 
 Or ask: "This branch split from main - is that correct?"
 
-### Step 3: Present Options
+### Step 4: Present Options
 
 Present exactly these 4 options:
 
@@ -63,7 +89,7 @@ Which option?
 
 **Don't add explanation** - keep options concise.
 
-### Step 4: Execute Choice
+### Step 5: Execute Choice
 
 #### Option 1: Merge Locally
 
@@ -84,7 +110,7 @@ git merge <feature-branch>
 git branch -d <feature-branch>
 ```
 
-Then: Cleanup worktree (Step 5)
+Then: Cleanup worktree (Step 6)
 
 #### Option 2: Push and Create PR
 
@@ -103,7 +129,7 @@ EOF
 )"
 ```
 
-Then: Cleanup worktree (Step 5)
+Then: Cleanup worktree (Step 6)
 
 #### Option 3: Keep As-Is
 
@@ -131,9 +157,9 @@ git checkout <base-branch>
 git branch -D <feature-branch>
 ```
 
-Then: Cleanup worktree (Step 5)
+Then: Cleanup worktree (Step 6)
 
-### Step 5: Cleanup Worktree
+### Step 6: Cleanup Worktree
 
 **For Options 1, 2, 4:**
 
